@@ -51,6 +51,20 @@ export function sessionCookieOptions(): SessionCookieOptions {
   };
 }
 
+/** Reads the session token from a request: Bearer header (mobile) or the rd_session cookie (web). */
+export async function getSessionToken(request?: Request): Promise<string | null> {
+  if (request) {
+    const authorization = request.headers.get('authorization');
+    if (authorization) {
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
+      if (match?.[1]) return match[1].trim();
+    }
+  }
+
+  const cookie = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  return cookie ?? null;
+}
+
 /** Issues a token for a fresh session, or null when no signing secret exists. */
 export function createSessionToken(now: number = Date.now()): string | null {
   const secret = getSessionSecret();
@@ -61,15 +75,15 @@ export function createSessionToken(now: number = Date.now()): string | null {
 
 /**
  * True when the visitor may use the downloader: either the site does not
- * require a login, or this browser holds a valid session cookie.
+ * require a login, or this client holds a valid session (cookie or Bearer).
  */
-export async function isLoggedIn(): Promise<boolean> {
+export async function isLoggedIn(request?: Request): Promise<boolean> {
   if (!isLoginEnabled()) return true;
 
   const secret = getSessionSecret();
   if (!secret) return false;
 
-  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  const token = await getSessionToken(request);
   if (!token) return false;
 
   return verifySession(token, secret) !== null;

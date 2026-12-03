@@ -32,11 +32,12 @@ function contentType(response: Response): string {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  if (!isSameOriginRequest(request)) {
+  const hasBearer = !!request.headers.get('authorization');
+  if (!isSameOriginRequest(request) && !hasBearer) {
     return failure('FORBIDDEN', 'This request was blocked because it did not come from this site.', 403);
   }
 
-  if (!(await isLoggedIn())) {
+  if (!(await isLoggedIn(request))) {
     return failure(
       'UNAUTHORIZED',
       'Your access session is over. Sign in again to download files from this site.',

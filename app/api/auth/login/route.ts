@@ -33,7 +33,8 @@ function failure(
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  if (!isSameOriginRequest(request)) {
+  const isMobile = request.headers.get('x-client') === 'mobile';
+  if (!isSameOriginRequest(request) && !isMobile) {
     return failure('FORBIDDEN', 'This request was blocked because it did not come from this site.', 403);
   }
 
@@ -95,7 +96,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const response = NextResponse.json(
-    { ok: true },
+    isMobile ? { ok: true, sessionToken: token } : { ok: true },
     { status: 200, headers: { 'Cache-Control': 'no-store' } },
   );
 

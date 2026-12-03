@@ -5,10 +5,10 @@ import { isLoggedIn, isLoginEnabled } from '@/lib/session';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   return NextResponse.json(
     {
-      signedIn: await isLoggedIn(),
+      signedIn: await isLoggedIn(request),
       loginRequired: isLoginEnabled(),
     },
     {
