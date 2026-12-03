@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-display:
+    var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+
+  --color-ink: #0a1128;
+  --color-ink-soft: #2f3850;
+  --color-muted: #5a6480;
+  --color-line: #e6e4f1;
+  --color-canvas: #ffffff;
+  --color-mist: #f7f5ff;
+  --color-brand: #6d28d9;
+  --color-brand-strong: #5b21b6;
+  --color-brand-soft: #ede9fe;
+  --color-glow: #a855f7;
+
+  --shadow-card: 0 1px 2px rgba(16, 12, 40, 0.05), 0 16px 40px -24px rgba(70, 40, 140, 0.28);
+  --shadow-float: 0 30px 70px -30px rgba(76, 29, 149, 0.35);
+  --radius-4xl: 1.75rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: #ddd6fe;
+    color: #2e1065;
+  }
+
+  :focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 2px;
+  }
+
+  /* Ensures content never overflows horizontally on narrow screens. */
+  img,
+  svg,
+  video {
+    max-width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply sr-only;
+  }
+
+  .skip-link:focus {
+    @apply not-sr-only fixed left-4 top-4 z-[100] rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white;
+  }
+
+  .hero-surface {
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(58rem 26rem at 50% -14%, #ede9fe 0%, rgba(255, 255, 255, 0) 68%),
+      radial-gradient(28rem 18rem at 92% 2%, #f5f3ff 0%, rgba(255, 255, 255, 0) 70%);
+  }
+
+  .btn-gradient {
+    background-image: linear-gradient(118deg, #5b21b6 0%, #7c3aed 52%, #a855f7 100%);
+  }
+
+  .btn-gradient:hover:not(:disabled) {
+    background-image: linear-gradient(118deg, #6d28d9 0%, #8b5cf6 52%, #b06ef8 100%);
+  }
+
+  .prose-page {
+    @apply text-[0.975rem] leading-7 text-ink-soft;
+  }
+
+  .prose-page h2 {
+    @apply mb-3 mt-10 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl;
+  }
+
+  .prose-page h3 {
+    @apply mb-2 mt-6 font-display text-base font-semibold tracking-tight text-ink;
+  }
+
+  .prose-page p {
+    @apply mb-4;
+  }
+
+  .prose-page ul,
+  .prose-page ol {
+    @apply mb-4 space-y-2 pl-5;
+  }
+
+  .prose-page ul {
+    @apply list-disc;
+  }
+
+  .prose-page ol {
+    @apply list-decimal;
+  }
+
+  .prose-page a {
+    @apply font-medium text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand;
+  }
+
+  .prose-page strong {
+    @apply font-semibold text-ink;
+  }
+
+  .prose-page section + section {
+    @apply mt-2;
+  }
+}
