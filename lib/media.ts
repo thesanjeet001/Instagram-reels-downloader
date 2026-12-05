@@ -25,6 +25,8 @@ export interface DownloadTokenPayload {
   url: string;
   /** Expiry, in seconds since the epoch. */
   exp: number;
+  /** Origin of the media URL ('registry' by default, or 'rapidapi'). */
+  source?: 'registry' | 'rapidapi';
 }
 
 /* -------------------------------------------------------------------------- */
@@ -149,10 +151,16 @@ export function signDownloadToken(
 
   const expiresAt = payload.exp > 0 ? payload.exp : Math.floor(now / 1000) + DOWNLOAD_TOKEN_TTL_SECONDS;
 
-  const body = Buffer.from(
-    JSON.stringify({ s: payload.shortcode, u: payload.url, e: expiresAt }),
-    'utf8',
-  ).toString('base64url');
+  const bodyObject: Record<string, unknown> = {
+    s: payload.shortcode,
+    u: payload.url,
+    e: expiresAt,
+  };
+  if (payload.source === 'rapidapi') {
+    bodyObject.src = 'rapidapi';
+  }
+
+  const body = Buffer.from(JSON.stringify(bodyObject), 'utf8').toString('base64url');
 
   return `${body}.${sign(body, secret)}`;
 }
@@ -188,12 +196,13 @@ export function verifyDownloadToken(
 
   if (!decoded || typeof decoded !== 'object') return null;
 
-  const { s, u, e } = decoded as { s?: unknown; u?: unknown; e?: unknown };
+  const { s, u, e, src } = decoded as { s?: unknown; u?: unknown; e?: unknown; src?: unknown };
 
   if (typeof s !== 'string' || !SHORTCODE_PATTERN.test(s)) return null;
   if (typeof u !== 'string' || u.length === 0 || u.length > 2048) return null;
   if (typeof e !== 'number' || !Number.isFinite(e)) return null;
   if (e * 1000 <= now) return null;
 
-  return { shortcode: s, url: u, exp: e };
+  const source = src === 'rapidapi' ? 'rapidapi' : 'registry';
+  return { shortcode: s, url: u, exp: e, source };
 }

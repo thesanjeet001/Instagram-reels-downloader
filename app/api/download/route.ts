@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { getAuthorizedMediaFor, getMaxDownloadBytes, verifyDownloadToken } from '@/lib/media';
+import { isRapidApiConfigured } from '@/lib/rapidapi';
 import { rateLimit } from '@/lib/rate-limit';
 import { assertSafeHttpsUrl, getClientKey, isSameOriginRequest } from '@/lib/security';
 import { isLoggedIn } from '@/lib/session';
@@ -70,14 +71,27 @@ export async function GET(request: Request): Promise<Response> {
     );
   }
 
-  // Re-check the registry: the token alone is never enough.
-  const mediaUrl = getAuthorizedMediaFor(payload.shortcode);
-  if (!mediaUrl || mediaUrl !== payload.url) {
-    return failure(
-      'NOT_AUTHORIZED',
-      'This media file is not cleared for download. Only media the site is authorized to serve can be provided.',
-      403,
-    );
+  let mediaUrl: string | null = null;
+  if (payload.source === 'rapidapi') {
+    if (!isRapidApiConfigured()) {
+      return failure(
+        'DOWNLOADS_DISABLED',
+        'RapidAPI downloads are not enabled on this deployment.',
+        503,
+      );
+    }
+    mediaUrl = payload.url;
+  } else {
+    // Re-check the registry: the token alone is never enough.
+    const registered = getAuthorizedMediaFor(payload.shortcode);
+    if (!registered || registered !== payload.url) {
+      return failure(
+        'NOT_AUTHORIZED',
+        'This media file is not cleared for download. Only media the site is authorized to serve can be provided.',
+        403,
+      );
+    }
+    mediaUrl = registered;
   }
 
   const safeUrl = await assertSafeHttpsUrl(mediaUrl);
@@ -109,7 +123,9 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const type = contentType(upstream);
-  if (type !== 'video/mp4') {
+  const allowedTypes =
+    payload.source === 'rapidapi' ? ['video/mp4', 'application/octet-stream'] : ['video/mp4'];
+  if (!allowedTypes.includes(type)) {
     void upstream.body?.cancel();
     return failure('UNSUPPORTED_MEDIA', 'The media source did not return an MP4 video.', 415);
   }

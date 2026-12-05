@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -25,6 +26,10 @@ type Preview = {
   download: { available: boolean; downloadUrl?: string; demo?: boolean };
 };
 
+function normalizeBackend(raw: string): string {
+  return raw.trim().replace(/\/+$/, '');
+}
+
 export default function App() {
   const [backend, setBackend] = useState(DEFAULT_BACKEND);
   const [token, setToken] = useState<string | null>(null);
@@ -37,11 +42,13 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [googleOpen, setGoogleOpen] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   useEffect(() => {
     (async () => {
       const storedBackend = await SecureStore.getItemAsync(BACKEND_KEY);
-      if (storedBackend) setBackend(storedBackend);
+      if (storedBackend) setBackend(normalizeBackend(storedBackend));
       const storedToken = await SecureStore.getItemAsync(TOKEN_KEY);
       if (storedToken) setToken(storedToken);
       setReady(true);
@@ -59,15 +66,18 @@ export default function App() {
       const res = await fetch(`${backend}/api/auth/status`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+      if (!res.ok) {
+        setError(`Server returned ${res.status}. Check the backend URL.`);
+        return;
+      }
       const data = await res.json();
       setLoginRequired(!!data.loginRequired && !data.signedIn);
       if (data.signedIn === false && token) {
-        // token no longer valid
         await SecureStore.deleteItemAsync(TOKEN_KEY);
         setToken(null);
       }
     } catch {
-      setError('Could not reach the server. Check the backend URL.');
+      setError('Could not reach the server. Check the backend URL and your connection.');
     }
   }
 
@@ -88,20 +98,93 @@ export default function App() {
         },
         body: JSON.stringify({ password: password.trim() }),
       });
-      const data = await res.json();
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
       if (!res.ok || !data?.ok) {
-        setError(data?.error?.message ?? 'Sign-in failed.');
+        setError(data?.error?.message ?? `Sign-in failed (HTTP ${res.status}).`);
         return;
       }
-      if (data.sessionToken) {
-        await SecureStore.setItemAsync(TOKEN_KEY, data.sessionToken);
-        setToken(data.sessionToken);
+      if (!data.sessionToken) {
+        setError(
+          'Sign-in succeeded but the server did not return a session token. ' +
+            'The deployed site may be out of date — redeploy the latest code from GitHub.',
+        );
+        return;
       }
+      await SecureStore.setItemAsync(TOKEN_KEY, data.sessionToken);
+      setToken(data.sessionToken);
+      setLoginRequired(false);
       setPassword('');
     } catch {
       setError('Network error. Try again.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  function openGoogle() {
+    setError(null);
+    setGoogleOpen(true);
+  }
+
+  async function handleGoogleMessage(event: { nativeEvent: { data: string } }) {
+    let msg: any = null;
+    try {
+      msg = JSON.parse(event.nativeEvent.data);
+    } catch {
+      return;
+    }
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'error') {
+      setGoogleOpen(false);
+      setError(msg.message || 'Google sign-in did not complete. Please try again.');
+      return;
+    }
+    if (msg.type !== 'token' || typeof msg.idToken !== 'string' || !msg.idToken) return;
+
+    setGoogleBusy(true);
+    try {
+      const res = await fetch(`${backend}/api/auth/google`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+          'x-client': 'mobile',
+        },
+        body: JSON.stringify({ idToken: msg.idToken }),
+      });
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+      if (!res.ok || !data?.ok) {
+        setError(data?.error?.message ?? `Google sign-in failed (HTTP ${res.status}).`);
+        setGoogleOpen(false);
+        return;
+      }
+      if (!data.sessionToken) {
+        setError(
+          'Google sign-in succeeded but the server did not return a session token. ' +
+            'The deployed site may be out of date — redeploy the latest code from GitHub.',
+        );
+        setGoogleOpen(false);
+        return;
+      }
+      await SecureStore.setItemAsync(TOKEN_KEY, data.sessionToken);
+      setToken(data.sessionToken);
+      setLoginRequired(false);
+      setGoogleOpen(false);
+    } catch {
+      setError('Network error during Google sign-in. Try again.');
+      setGoogleOpen(false);
+    } finally {
+      setGoogleBusy(false);
     }
   }
 
@@ -123,9 +206,21 @@ export default function App() {
         },
         body: JSON.stringify({ url: url.trim() }),
       });
-      const data = await res.json();
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
       if (!res.ok || !data?.ok) {
-        setError(data?.error?.message ?? 'Preview failed.');
+        if (res.status === 401) {
+          setError('Your session expired. Sign in again.');
+          await SecureStore.deleteItemAsync(TOKEN_KEY);
+          setToken(null);
+          setLoginRequired(true);
+        } else {
+          setError(data?.error?.message ?? `Preview failed (HTTP ${res.status}).`);
+        }
         return;
       }
       setPreview(data);
@@ -138,16 +233,21 @@ export default function App() {
 
   async function handleDownload() {
     if (!preview?.download?.available || !preview.download.downloadUrl) return;
+    const cacheDir = FileSystem.cacheDirectory;
+    if (!cacheDir) {
+      setError('This device has no writable cache directory.');
+      return;
+    }
     setDownloading(true);
     setError(null);
     try {
       const fullUrl = `${backend}${preview.download.downloadUrl}`;
-      const fileUri = `${FileSystem.cacheDirectory}instagram-reel-${preview.reel.shortcode}.mp4`;
+      const fileUri = `${cacheDir}instagram-reel-${preview.reel.shortcode}.mp4`;
       const result = await FileSystem.downloadAsync(fullUrl, fileUri, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (result.status !== 200) {
-        setError('Download failed. Try again.');
+        setError(`Download failed (HTTP ${result.status}). Try again.`);
         return;
       }
       if (await Sharing.isAvailableAsync()) {
@@ -158,7 +258,7 @@ export default function App() {
       } else {
         Alert.alert('Saved', `File saved to ${result.uri}`);
       }
-    } catch {
+    } catch (e) {
       setError('Download failed. Try again.');
     } finally {
       setDownloading(false);
@@ -169,10 +269,13 @@ export default function App() {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     setToken(null);
     setPreview(null);
+    setLoginRequired(true);
   }
 
   async function saveBackend() {
-    await SecureStore.setItemAsync(BACKEND_KEY, backend.trim());
+    const normalized = normalizeBackend(backend);
+    setBackend(normalized);
+    await SecureStore.setItemAsync(BACKEND_KEY, normalized);
     Alert.alert('Saved', 'Backend URL updated.');
     checkStatus();
   }
@@ -224,6 +327,9 @@ export default function App() {
             <Pressable style={styles.primaryBtn} onPress={handleLogin} disabled={busy}>
               {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Sign in</Text>}
             </Pressable>
+            <Pressable style={styles.googleBtn} onPress={openGoogle} disabled={busy || googleBusy}>
+              {googleBusy ? <ActivityIndicator color="#5b21b6" /> : <Text style={styles.googleBtnText}>Continue with Google</Text>}
+            </Pressable>
           </View>
         ) : token ? (
           <Pressable style={styles.linkBtn} onPress={handleLogout}>
@@ -256,6 +362,9 @@ export default function App() {
                 source={{ uri: preview.reel.embedUrl }}
                 style={styles.webview}
                 allowsInlineMediaPlayback
+                javaScriptEnabled
+                domStorageEnabled
+                originWhitelist={['https://*']}
               />
             </View>
             {preview.download.available ? (
@@ -280,6 +389,30 @@ export default function App() {
           This app uses your own backend. Only download media you own or have permission to save.
         </Text>
       </ScrollView>
+
+      <Modal visible={googleOpen} animationType="slide" onRequestClose={() => setGoogleOpen(false)}>
+        <View style={styles.modalRoot}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Sign in with Google</Text>
+            <Pressable onPress={() => setGoogleOpen(false)} style={styles.modalClose}>
+              <Text style={styles.modalCloseText}>Close</Text>
+            </Pressable>
+          </View>
+          <WebView
+            source={{ uri: `${backend}/mobile-google-auth.html` }}
+            style={styles.modalWebview}
+            onMessage={handleGoogleMessage}
+            javaScriptEnabled
+            domStorageEnabled
+            originWhitelist={['https://*']}
+          />
+          {googleBusy ? (
+            <View style={styles.modalOverlay}>
+              <ActivityIndicator size="large" color="#5b21b6" />
+            </View>
+          ) : null}
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -332,4 +465,36 @@ const styles = StyleSheet.create({
   webviewWrap: { height: 260, borderRadius: 8, overflow: 'hidden', marginBottom: 12 },
   webview: { flex: 1 },
   footer: { fontSize: 11, color: '#888', marginTop: 16, textAlign: 'center' },
+  googleBtn: {
+    marginTop: 10,
+    backgroundColor: '#fff',
+    height: 44,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ccc',
+  },
+  googleBtnText: { color: '#333', fontWeight: '600', fontSize: 15 },
+  modalRoot: { flex: 1, backgroundColor: '#fafafa' },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e5e5',
+    backgroundColor: '#fff',
+  },
+  modalTitle: { fontSize: 16, fontWeight: '700', color: '#1a1a2e' },
+  modalClose: { paddingHorizontal: 8, paddingVertical: 4 },
+  modalCloseText: { color: '#5b21b6', fontWeight: '600', fontSize: 14 },
+  modalWebview: { flex: 1 },
+  modalOverlay: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.6)',
+  },
 });

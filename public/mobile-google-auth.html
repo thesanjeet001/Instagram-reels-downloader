@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google Sign-In</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      height: 100vh; margin: 0; background: #fafafa; color: #333;
+    }
+    .wrap { text-align: center; padding: 24px; }
+    .spinner { width: 32px; height: 32px; border: 3px solid #e5e5e5; border-top-color: #5b21b6; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    p { font-size: 14px; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="spinner"></div>
+    <p id="status">Starting Google sign-in…</p>
+  </div>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA72FYPRoJrV1dqaSXzs_aB72b67QMocWA",
+      authDomain: "instagram-video-download-80b01.firebaseapp.com",
+      projectId: "instagram-video-download-80b01",
+      appId: "1:747982978424:web:9e56fce2352fb5a99fdc8d"
+    };
+
+    function post(msg) {
+      try {
+        if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+          window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    const statusEl = document.getElementById('status');
+    let app, auth, provider;
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+    } catch (e) {
+      statusEl.textContent = 'Failed to initialize sign-in.';
+      post({ type: 'error', message: 'Google sign-in is not configured on this deployment.' });
+      throw e;
+    }
+
+    getRedirectResult(auth).then(async (result) => {
+      if (result && result.user) {
+        statusEl.textContent = 'Completing sign-in…';
+        try {
+          const idToken = await result.user.getIdToken();
+          post({ type: 'token', idToken });
+        } catch (e) {
+          post({ type: 'error', message: e && e.message ? e.message : 'Could not get sign-in token.' });
+        }
+        return;
+      }
+      // No redirect result yet: kick off the redirect flow.
+      statusEl.textContent = 'Redirecting to Google…';
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (e) {
+        const code = (e && e.code) ? String(e.code) : '';
+        let message = 'Google sign-in did not complete. Please try again.';
+        if (code === 'auth/popup-blocked') message = 'Your browser blocked the sign-in window. Allow pop-ups and try again.';
+        else if (code === 'auth/unauthorized-domain') message = 'Google sign-in is not authorized for this domain. Add it in the Firebase console.';
+        else if (code === 'auth/operation-not-allowed') message = 'Google sign-in is not enabled for this Firebase project.';
+        else if (code === 'auth/network-request-failed') message = 'Google sign-in could not reach the server. Check your connection.';
+        post({ type: 'error', message });
+      }
+    }).catch((e) => {
+      const code = (e && e.code) ? String(e.code) : '';
+      let message = 'Google sign-in did not complete. Please try again.';
+      if (code === 'auth/unauthorized-domain') message = 'Google sign-in is not authorized for this domain. Add it in the Firebase console.';
+      else if (e && e.message) message = e.message;
+      post({ type: 'error', message });
+    });
+  </script>
+</body>
+</html>

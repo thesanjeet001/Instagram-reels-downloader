@@ -128,7 +128,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     writeCache(shortcode, preview);
   }
 
-  const download = await buildDownloadOffer(shortcode);
+  const download = await buildDownloadOffer(shortcode, canonicalUrl);
 
   return NextResponse.json(
     { ok: true, reel: preview, download },

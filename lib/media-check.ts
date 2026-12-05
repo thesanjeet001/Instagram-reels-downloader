@@ -16,6 +16,7 @@ import {
   parseAllowedMediaHosts,
   signDownloadToken,
 } from './media';
+import { isRapidApiConfigured, resolveReelVideoViaRapidApi } from './rapidapi';
 import type { DownloadOffer } from './types';
 
 interface ProbeResult {
@@ -75,32 +76,60 @@ async function probeAuthorizedMp4(url: URL): Promise<ProbeResult> {
   }
 }
 
-export async function buildDownloadOffer(shortcode: string): Promise<DownloadOffer> {
+export async function buildDownloadOffer(
+  shortcode: string,
+  canonicalUrl?: string,
+): Promise<DownloadOffer> {
   const secret = process.env.DOWNLOAD_TOKEN_SECRET;
 
   if (!secret) return { available: false, reason: 'disabled' };
 
-  const mediaUrl = getAuthorizedMediaFor(shortcode);
-  if (!mediaUrl) return { available: false, reason: 'not-authorized' };
+  const registryUrl = getAuthorizedMediaFor(shortcode);
+  if (registryUrl) {
+    const allowedHosts = parseAllowedMediaHosts(process.env.AUTHORIZED_MEDIA_HOSTS);
+    const safeUrl = await assertSafeHttpsUrl(registryUrl, { allowedHosts });
+    if (!safeUrl.ok) return { available: false, reason: 'not-authorized' };
 
-  const allowedHosts = parseAllowedMediaHosts(process.env.AUTHORIZED_MEDIA_HOSTS);
-  const safeUrl = await assertSafeHttpsUrl(mediaUrl, { allowedHosts });
-  if (!safeUrl.ok) return { available: false, reason: 'not-authorized' };
+    const probe = await probeAuthorizedMp4(safeUrl.url);
+    if (!probe.ok) return { available: false, reason: 'not-authorized' };
 
-  const probe = await probeAuthorizedMp4(safeUrl.url);
-  if (!probe.ok) return { available: false, reason: 'not-authorized' };
+    const expiresAt = Date.now() + DOWNLOAD_TOKEN_TTL_SECONDS * 1000;
+    const token = signDownloadToken(
+      { shortcode, url: registryUrl, exp: Math.floor(expiresAt / 1000), source: 'registry' },
+      secret,
+    );
 
-  const expiresAt = Date.now() + DOWNLOAD_TOKEN_TTL_SECONDS * 1000;
-  const token = signDownloadToken(
-    { shortcode, url: mediaUrl, exp: Math.floor(expiresAt / 1000) },
-    secret,
-  );
+    return {
+      available: true,
+      downloadUrl: `/api/download?token=${encodeURIComponent(token)}`,
+      expiresAt,
+      sizeBytes: probe.sizeBytes,
+      demo: process.env.DEMO_MEDIA === 'true',
+    };
+  }
 
-  return {
-    available: true,
-    downloadUrl: `/api/download?token=${encodeURIComponent(token)}`,
-    expiresAt,
-    sizeBytes: probe.sizeBytes,
-    demo: process.env.DEMO_MEDIA === 'true',
-  };
+  if (canonicalUrl && isRapidApiConfigured()) {
+    const rapidUrl = await resolveReelVideoViaRapidApi(canonicalUrl);
+    if (!rapidUrl) return { available: false, reason: 'not-authorized' };
+
+    const safeUrl = await assertSafeHttpsUrl(rapidUrl);
+    if (!safeUrl.ok) return { available: false, reason: 'not-authorized' };
+
+    const probe = await probeAuthorizedMp4(safeUrl.url);
+    const expiresAt = Date.now() + DOWNLOAD_TOKEN_TTL_SECONDS * 1000;
+    const token = signDownloadToken(
+      { shortcode, url: rapidUrl, exp: Math.floor(expiresAt / 1000), source: 'rapidapi' },
+      secret,
+    );
+
+    return {
+      available: true,
+      downloadUrl: `/api/download?token=${encodeURIComponent(token)}`,
+      expiresAt,
+      sizeBytes: probe.sizeBytes,
+      demo: false,
+    };
+  }
+
+  return { available: false, reason: 'not-authorized' };
 }
