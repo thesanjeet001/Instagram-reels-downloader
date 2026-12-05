@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AdSlot } from '@/components/AdSlot';
+import { DeveloperBadge } from '@/components/DeveloperBadge';
 import { Faq } from '@/components/Faq';
 import { FeatureGrid } from '@/components/FeatureGrid';
 import { HowToSteps } from '@/components/HowToSteps';
@@ -93,20 +94,26 @@ export default async function HomePage() {
 
       <section className="hero-surface border-b border-line/80">
         <div className="mx-auto w-full max-w-3xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-16">
-          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-3 py-1 text-[11px] font-semibold text-brand-strong shadow-sm sm:text-xs">
+          <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-3 py-1 text-[11px] font-semibold text-brand-strong shadow-sm sm:text-xs">
             <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
             Official Instagram oEmbed preview · Free to use
           </p>
 
-          <h1 className="mt-5 font-display text-[2.125rem] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[3.25rem]">
+          <h1 className="animate-fade-up-1 mt-5 font-display text-[2.125rem] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[3.25rem]">
             Instagram Reels Downloader
           </h1>
 
-          <p className="mt-4 max-w-2xl text-[0.975rem] leading-relaxed text-muted sm:text-lg">
+          <p className="animate-fade-up-2 mt-4 max-w-2xl text-[0.975rem] leading-relaxed text-muted sm:text-lg">
             Preview public Instagram Reels and download media you own or have permission to save.
           </p>
 
-          <ReelDownloader />
+          <div className="animate-fade-up-2">
+            <DeveloperBadge compact />
+          </div>
+
+          <div className="animate-fade-up-3">
+            <ReelDownloader />
+          </div>
         </div>
       </section>
 

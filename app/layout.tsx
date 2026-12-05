@@ -5,6 +5,7 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { Analytics } from '@/components/Analytics';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { SnowfallOverlay } from '@/components/SnowfallOverlay';
 import { site } from '@/lib/site';
 
 import './globals.css';
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <a href="#main" className="skip-link">
           Skip to content
         </a>
+        <SnowfallOverlay />
         <Header />
         <main id="main" className="flex-1">
           {children}

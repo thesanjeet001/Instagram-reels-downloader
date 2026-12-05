@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { DeveloperBadge } from '@/components/DeveloperBadge';
 import { LoginForm } from '@/components/LoginForm';
 import { GoogleSignIn } from '@/components/GoogleSignIn';
 import { CheckIcon, InfoIcon } from '@/components/Icons';
@@ -38,20 +39,24 @@ export default async function LoginPage({
   return (
     <div className="hero-surface border-b border-line/80">
       <div className="mx-auto w-full max-w-md px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
-        <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-3 py-1 text-[11px] font-semibold text-brand-strong shadow-sm sm:text-xs">
+        <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-3 py-1 text-[11px] font-semibold text-brand-strong shadow-sm sm:text-xs">
           <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
           One-time access login
         </p>
 
-        <h1 className="mt-5 font-display text-[1.875rem] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-4xl">
+        <h1 className="animate-fade-up-1 mt-5 font-display text-[1.875rem] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-4xl">
           Sign in once, stay signed in
         </h1>
 
-        <p className="mt-3 text-[0.975rem] leading-relaxed text-muted">
+        <p className="animate-fade-up-2 mt-3 text-[0.975rem] leading-relaxed text-muted">
           {googleEnabled
             ? 'Sign in with Google to use the Reel downloader. This browser is remembered for about a year, so you will not be asked again on this device.'
             : 'Enter the site access password to use the Reel downloader. This browser is remembered for about a year, so you will not be asked again on this device.'}
         </p>
+
+        <div className="animate-fade-up-2">
+          <DeveloperBadge compact />
+        </div>
 
         {googleEnabled ? <GoogleSignIn next={next} /> : null}
 
