@@ -105,13 +105,13 @@
 
   @keyframes snowfall {
     0% {
-      transform: translate3d(0, -10vh, 0) scale(0.9);
+      transform: translate3d(0, -10vh, 0) rotate(0deg);
     }
     50% {
-      transform: translate3d(var(--snow-drift, 16px), 50vh, 0) scale(1);
+      transform: translate3d(var(--snow-drift, 18px), 50vh, 0) rotate(calc(var(--snow-spin, 180deg) * 0.5));
     }
     100% {
-      transform: translate3d(calc(var(--snow-drift, 16px) * -0.5), 108vh, 0) scale(0.95);
+      transform: translate3d(calc(var(--snow-drift, 18px) * -0.4), 108vh, 0) rotate(var(--snow-spin, 180deg));
     }
   }
 
@@ -147,24 +147,15 @@
     animation: ringGlow 5s ease infinite;
   }
 
-  .snowflake {
+  .snowflake-crystal {
     position: absolute;
     top: -10vh;
-    border-radius: 9999px;
+    color: #93c5fd;
+    filter: drop-shadow(0 1px 4px rgba(109, 40, 217, 0.22));
     will-change: transform;
     animation-name: snowfall;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
-  }
-
-  .snowflake-violet {
-    background: radial-gradient(circle, rgba(124, 58, 237, 0.7) 0%, rgba(168, 85, 247, 0.2) 70%, transparent 100%);
-    box-shadow: 0 0 8px rgba(124, 58, 237, 0.35);
-  }
-
-  .snowflake-ice {
-    background: radial-gradient(circle, rgba(96, 165, 250, 0.75) 0%, rgba(196, 181, 253, 0.35) 70%, transparent 100%);
-    box-shadow: 0 0 8px rgba(96, 165, 250, 0.35);
   }
 
   .prose-page {
