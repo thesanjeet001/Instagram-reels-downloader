@@ -8,34 +8,9 @@ import { primaryNav } from '@/lib/site';
 import { CloseIcon, MenuIcon } from './Icons';
 import { Logo } from './Logo';
 
-interface AccountControlProps {
-  signedIn: boolean;
-  className: string;
-}
-
-/** Sign in / sign out control; sign-out is a plain form post, needs no JS. */
-function AccountControl({ signedIn, className }: AccountControlProps) {
-  if (!signedIn) {
-    return (
-      <Link href="/login" className={className}>
-        Sign in
-      </Link>
-    );
-  }
-
-  return (
-    <form action="/api/auth/logout" method="post" className="contents">
-      <button type="submit" className={className}>
-        Sign out
-      </button>
-    </form>
-  );
-}
-
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   useEffect(() => {
     setOpen(false);
@@ -51,24 +26,6 @@ export function Header() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
-
-  // Read the session state in the browser so every page can stay static.
-  useEffect(() => {
-    let active = true;
-
-    fetch('/api/auth/status', { headers: { accept: 'application/json' } })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { signedIn?: unknown } | null) => {
-        if (active) setSignedIn(data?.signedIn === true);
-      })
-      .catch(() => {
-        /* The control simply stays hidden when the check fails. */
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-white/85 backdrop-blur-md">
@@ -97,15 +54,6 @@ export function Header() {
               })}
             </ul>
           </nav>
-
-          {signedIn !== null ? (
-            <div className="hidden md:block">
-              <AccountControl
-                signedIn={signedIn}
-                className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-mist hover:text-ink"
-              />
-            </div>
-          ) : null}
 
           <button
             type="button"
@@ -138,15 +86,6 @@ export function Header() {
                   </Link>
                 </li>
               ))}
-
-              {signedIn !== null ? (
-                <li>
-                  <AccountControl
-                    signedIn={signedIn}
-                    className="flex h-12 w-full items-center rounded-lg px-3 text-left text-[0.95rem] font-medium text-ink-soft transition-colors hover:bg-mist hover:text-ink"
-                  />
-                </li>
-              ) : null}
             </ul>
           </nav>
         </div>
