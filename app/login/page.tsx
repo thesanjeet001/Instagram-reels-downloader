@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { DeveloperBadge } from '@/components/DeveloperBadge';
 import { LoginForm } from '@/components/LoginForm';
 import { GoogleSignIn } from '@/components/GoogleSignIn';
 import { CheckIcon, InfoIcon } from '@/components/Icons';
@@ -53,10 +52,6 @@ export default async function LoginPage({
             ? 'Sign in with Google to use the Reel downloader. This browser is remembered for about a year, so you will not be asked again on this device.'
             : 'Enter the site access password to use the Reel downloader. This browser is remembered for about a year, so you will not be asked again on this device.'}
         </p>
-
-        <div className="animate-fade-up-2">
-          <DeveloperBadge compact />
-        </div>
 
         {googleEnabled ? <GoogleSignIn next={next} /> : null}
 

@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AdSlot } from '@/components/AdSlot';
-import { DeveloperBadge } from '@/components/DeveloperBadge';
 import { Faq } from '@/components/Faq';
 import { FeatureGrid } from '@/components/FeatureGrid';
 import { HowToSteps } from '@/components/HowToSteps';
@@ -106,10 +105,6 @@ export default async function HomePage() {
           <p className="animate-fade-up-2 mt-4 max-w-2xl text-[0.975rem] leading-relaxed text-muted sm:text-lg">
             Preview public Instagram Reels and download media you own or have permission to save.
           </p>
-
-          <div className="animate-fade-up-2">
-            <DeveloperBadge compact />
-          </div>
 
           <div className="animate-fade-up-3">
             <ReelDownloader />
