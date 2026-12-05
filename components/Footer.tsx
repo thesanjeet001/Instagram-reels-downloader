@@ -18,6 +18,17 @@ export function Footer() {
               Reel Downloader is an independent project and is not affiliated with, endorsed by, or
               sponsored by Instagram or Meta.
             </p>
+            <p className="mt-3 text-xs text-muted">
+              Give suggestions &amp; feedback:{' '}
+              <a
+                href="https://www.instagram.com/the.sanjeet001?hvrq=MWdqaXZ3b2h4ZTBj"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+              >
+                @the.sanjeet001 on Instagram
+              </a>
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
