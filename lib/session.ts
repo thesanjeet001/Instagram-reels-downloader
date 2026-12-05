@@ -24,9 +24,9 @@ export function isGoogleLoginEnabled(): boolean {
   return isGoogleAuthConfigured();
 }
 
-/** True when the site asks for any kind of sign-in (password, Google, or both). */
+/** Login is disabled so every visitor can preview and download Reels directly. */
 export function isLoginEnabled(): boolean {
-  return isPasswordLoginEnabled() || isGoogleLoginEnabled();
+  return false;
 }
 
 export function getSessionSecret(): string {
