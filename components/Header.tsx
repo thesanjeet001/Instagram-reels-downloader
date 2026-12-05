@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { primaryNav } from '@/lib/site';
-import { DeveloperBadge } from './DeveloperBadge';
 import { CloseIcon, MenuIcon } from './Icons';
 import { Logo } from './Logo';
 
@@ -56,10 +55,6 @@ export function Header() {
             </ul>
           </nav>
 
-          <div className="hidden md:block">
-            <DeveloperBadge variant="navbar" />
-          </div>
-
           <button
             type="button"
             className="inline-grid h-10 w-10 place-items-center rounded-lg border border-line text-ink-soft transition-colors hover:bg-mist md:hidden"
@@ -92,9 +87,6 @@ export function Header() {
                 </li>
               ))}
             </ul>
-            <div className="mt-2 border-t border-line/70 pt-3 pb-1">
-              <DeveloperBadge variant="mobile" />
-            </div>
           </nav>
         </div>
       ) : null}

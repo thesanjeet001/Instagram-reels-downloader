@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { footerNav, site } from '@/lib/site';
+import { DeveloperBadge } from './DeveloperBadge';
 import { Logo } from './Logo';
 
 export function Footer() {
@@ -17,17 +18,6 @@ export function Footer() {
             <p className="mt-4 text-xs leading-relaxed text-muted/90">
               Reel Downloader is an independent project and is not affiliated with, endorsed by, or
               sponsored by Instagram or Meta.
-            </p>
-            <p className="mt-3 text-xs text-muted">
-              Give suggestions &amp; feedback:{' '}
-              <a
-                href="https://www.instagram.com/the.sanjeet001?hvrq=MWdqaXZ3b2h4ZTBj"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
-              >
-                @the.sanjeet001 on Instagram
-              </a>
             </p>
           </div>
 
@@ -54,11 +44,15 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
-          </p>
-          <p>Only download media you own or have permission to save.</p>
+        <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p>
+              &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
+            </p>
+            <p>Only download media you own or have permission to save.</p>
+          </div>
+
+          <DeveloperBadge />
         </div>
       </div>
     </footer>

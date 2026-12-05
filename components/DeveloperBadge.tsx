@@ -59,7 +59,7 @@ export function DeveloperBadge({ variant = 'card' }: { variant?: 'card' | 'navba
   return (
     <div
       className={`inline-flex flex-wrap items-center gap-3 rounded-2xl border border-line/90 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-sm transition-all duration-300 hover:border-brand/30 hover:shadow-md ${
-        variant === 'mobile' ? 'w-full justify-between' : 'animate-fade-up mt-5'
+        variant === 'mobile' ? 'w-full justify-between' : ''
       }`}
     >
       <div className="flex items-center gap-2.5">
